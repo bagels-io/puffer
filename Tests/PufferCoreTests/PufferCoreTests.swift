@@ -66,6 +66,36 @@ private func feed(_ matcher: inout Matcher, _ text: String) -> Expansion? {
         #expect(feed(&matcher, ";k3 ") == Expansion(deleteCount: 3, text: "filler 3 "))
     }
 
+    @Test func shortcodeMatchIsCaseInsensitive() {
+        var matcher = Matcher(entries: [
+            Entry(shortcode: "reino", text: "Keith Reino", trigger: .space)
+        ])
+        #expect(feed(&matcher, "REiNo ") == Expansion(deleteCount: 5, text: "Keith Reino "))
+    }
+
+    @Test func immediateShortcodeMatchIsCaseInsensitive() {
+        var matcher = Matcher(entries: [
+            Entry(shortcode: "reino", text: "Keith Reino", trigger: .immediate)
+        ])
+        #expect(feed(&matcher, "REiNo") == Expansion(deleteCount: 4, text: "Keith Reino"))
+    }
+
+    @Test func undoRestoresTypedCasing() {
+        var matcher = Matcher(entries: [
+            Entry(shortcode: "reino", text: "Keith Reino", trigger: .space)
+        ])
+        _ = feed(&matcher, "REiNo ")
+        #expect(matcher.backspace() == Expansion(deleteCount: 12, text: "REiNo "))
+    }
+
+    @Test func undoRestoresTypedCasingForImmediate() {
+        var matcher = Matcher(entries: [
+            Entry(shortcode: "reino", text: "Keith Reino", trigger: .immediate)
+        ])
+        _ = feed(&matcher, "REiNo")
+        #expect(matcher.backspace() == Expansion(deleteCount: 11, text: "REiNo"))
+    }
+
     @Test func backspaceCorrectsTypos() {
         var matcher = Matcher(entries: entries)
         _ = feed(&matcher, ";sih")
@@ -185,6 +215,16 @@ private func feed(_ matcher: inout Matcher, _ text: String) -> Expansion? {
         let b = Entry(shortcode: ";a", text: "2", trigger: .space)
         let c = Entry(shortcode: ";a", text: "3", trigger: .period)
         let library = Library(folders: [Folder(name: "One", entries: [a]), Folder(name: "Two", entries: [b, c])])
+        #expect(library.hasConflict(for: a))
+        #expect(library.hasConflict(for: b))
+        #expect(!library.hasConflict(for: c))
+    }
+
+    @Test func detectsConflictingShortcodesIgnoringCase() {
+        let a = Entry(shortcode: "reino", text: "1", trigger: .space)
+        let b = Entry(shortcode: "REiNo", text: "2", trigger: .space)
+        let c = Entry(shortcode: "REiNo", text: "3", trigger: .period)
+        let library = Library(folders: [Folder(name: "One", entries: [a, b, c])])
         #expect(library.hasConflict(for: a))
         #expect(library.hasConflict(for: b))
         #expect(!library.hasConflict(for: c))

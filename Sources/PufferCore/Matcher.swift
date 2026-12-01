@@ -98,9 +98,10 @@ public struct Matcher: Sendable {
 
         // Shortcode already in the buffer, and this is its trigger key.
         if let match = candidates.first(where: { $0.trigger == character && bufferEnds(with: $0.code) }) {
+            let typed = String(buffer.suffix(match.code.count)) + String(character)
             let inserted = match.keepsTrigger ? match.text + String(character) : match.text
             reset()
-            rememberForUndo(inserted: inserted, typed: String(match.code) + String(character))
+            rememberForUndo(inserted: inserted, typed: typed)
             return Expansion(deleteCount: match.code.count, text: inserted)
         }
 
@@ -112,8 +113,9 @@ public struct Matcher: Sendable {
         // This character completes a shortcode that expands immediately.
         // Its last character never reaches the app, hence count - 1.
         if let match = candidates.first(where: { $0.trigger == nil && bufferEnds(with: $0.code) }) {
+            let typed = String(buffer.suffix(match.code.count))
             reset()
-            rememberForUndo(inserted: match.text, typed: String(match.code))
+            rememberForUndo(inserted: match.text, typed: typed)
             return Expansion(deleteCount: match.code.count - 1, text: match.text)
         }
         return nil
@@ -133,7 +135,10 @@ public struct Matcher: Sendable {
     }
 
     private func bufferEnds(with code: [Character]) -> Bool {
-        guard buffer.count >= code.count, buffer.suffix(code.count).elementsEqual(code) else {
+        guard buffer.count >= code.count else { return false }
+        let suffix = buffer.suffix(code.count)
+        // Locale-invariant: shortcodes are identifiers, not prose.
+        guard String(suffix).compare(String(code), options: .caseInsensitive, locale: nil) == .orderedSame else {
             return false
         }
         // A shortcode that starts with a letter or digit must start a word,

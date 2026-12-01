@@ -110,7 +110,9 @@ public struct Library: Codable, Equatable, Sendable {
     public func hasConflict(for entry: Entry) -> Bool {
         guard !entry.shortcode.isEmpty else { return false }
         return allEntries.contains {
-            $0.id != entry.id && $0.shortcode == entry.shortcode && $0.trigger == entry.trigger
+            $0.id != entry.id
+                && $0.shortcode.compare(entry.shortcode, options: .caseInsensitive, locale: nil) == .orderedSame
+                && $0.trigger == entry.trigger
         }
     }
 
